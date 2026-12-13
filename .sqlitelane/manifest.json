@@ -2,19 +2,6 @@
  "repository": "Penrose-Wallpaper",
  "authorities": [
   {
-   "authority": "penrose-audio",
-   "canonical_path": "Penrose-Wallpaper/.local/audio/catalog.sqlite",
-   "schema_path": "Penrose-Wallpaper/.local/audio/penrose-audio.schema.sql",
-   "builder_path": null,
-   "db_class": "persistent",
-   "rulings": 50,
-   "relations": 4,
-   "dispositions": {
-    "4nf": 4
-   },
-   "sha256": "e1c8b8074ef8758540a9718073a4e3d048339068dadc4a9ab541b2f94f170934"
-  },
-  {
    "authority": "penrose-bielefeld",
    "canonical_path": "Penrose-Wallpaper/.local/tiling/bielefeld-tilings/parsed/catalog.sqlite",
    "schema_path": "Penrose-Wallpaper/.local/tiling/bielefeld-tilings/parsed/penrose-bielefeld.schema.sql",
@@ -26,19 +13,6 @@
     "4nf": 10
    },
    "sha256": "5b7798ea100303ee7a82ea4fb71fbeb8450f4fc20a500ec54fc62d1abaef912d"
-  },
-  {
-   "authority": "penrose-dafx",
-   "canonical_path": "Penrose-Wallpaper/.local/audio/DAFX/catalog.sqlite",
-   "schema_path": "Penrose-Wallpaper/.local/audio/DAFX/penrose-dafx.schema.sql",
-   "builder_path": null,
-   "db_class": "persistent",
-   "rulings": 119,
-   "relations": 3,
-   "dispositions": {
-    "4nf": 3
-   },
-   "sha256": "13f87bd6eae431f5af395e27861e7887c34822fc4fb663b203238f086865bfac"
   },
   {
    "authority": "penrose-jgsavard",
@@ -132,5 +106,5 @@
    "sha256": "ab56952b945fde6bd1a7a653f1156790ffa5d9a54627b1e09c09a4c0985cc183"
   }
  ],
- "total_rulings": 787
+ "total_rulings": 618
 }

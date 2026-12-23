@@ -2018,7 +2018,7 @@ export function ControlGraph(props: ControlGraphProps) {
         edgesReconnectable
         elementsSelectable
         nodeDragThreshold={2}
-        paneClickDistance={4}
+        paneDragThreshold={4}
         panOnDrag
         panOnScroll={false}
         selectionOnDrag={false}

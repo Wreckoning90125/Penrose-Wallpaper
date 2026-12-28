@@ -6,7 +6,7 @@
 // `as const`, which is a const assertion, not a type cast. Every TypeScript file
 // in the repo must belong to tsconfig.json, so the files this gate reads are the
 // files `tsc` checks. Run via: npm run ts:policy
-import { API } from 'typescript/unstable/sync';
+import { API } from 'typescript/sync';
 import {
   SyntaxKind,
   isAsExpression,
@@ -15,7 +15,7 @@ import {
   type AsExpression,
   type Node,
   type SourceFile,
-} from 'typescript/unstable/ast';
+} from 'typescript/ast';
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
@@ -68,8 +68,8 @@ const files = walk(ROOT, []).sort();
 const violations: Violation[] = [];
 const api = new API({ cwd: ROOT });
 try {
-  const snapshot = api.updateSnapshot({ openProjects: [join(ROOT, 'tsconfig.json')] });
-  const project = snapshot.getProject(join(ROOT, 'tsconfig.json'));
+  const snapshot = api.createSnapshot({ openProjects: [join(ROOT, 'tsconfig.json')] });
+  const project = snapshot.getConfiguredProject(join(ROOT, 'tsconfig.json'));
   for (const file of files) {
     const rel = relative(ROOT, file).split('\\').join('/');
     const source = project?.program.getSourceFile(file);

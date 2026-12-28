@@ -35,11 +35,11 @@
     "web:shot": "node scripts/dev/headed-browser.mts"
   },
   "dependencies": {
-    "@xyflow/react": "^13.0.3",
-    "lucide-react": "^1.88.0",
+    "@xyflow/react": "^13.1.0",
+    "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "0.187.0"
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

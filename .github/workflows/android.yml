@@ -4,10 +4,15 @@ name: Android build
 # with the release tag it corresponds to so upgrades stay explicit.
 
 on:
+  # A candidate runs once, when it is ready: opened ready, or marked ready for
+  # review. A branch push and a draft start nothing. A push to an open pull
+  # request starts nothing either and leaves its new head unchecked: return it
+  # to draft and mark it ready again.
   push:
-    branches: ["**"]
+    branches: ["main"]
   pull_request:
     branches: [main]
+    types: [opened, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -18,6 +23,7 @@ jobs:
   # gradle/actions commit as the setup-gradle steps below.
   wrapper-validation:
     name: validate gradle wrapper
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 5
 
@@ -30,6 +36,7 @@ jobs:
 
   build:
     name: assembleRelease
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
@@ -146,6 +153,7 @@ jobs:
   # function-pointer-cast mismatches in the native renderer.
   sanitized-debug:
     name: assembleDebug (UBSan)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
@@ -203,6 +211,7 @@ jobs:
   # same closure argument used to derive the rules in the first place.
   tiling-verify:
     name: verify tilings
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 10
 
@@ -228,6 +237,7 @@ jobs:
   # the NDK build's glslc step twenty minutes later.
   shader-validate:
     name: validate shaders
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 5
 
@@ -255,6 +265,7 @@ jobs:
 
   native-static-analysis:
     name: clang-tidy native renderer
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 40
 
@@ -343,6 +354,7 @@ jobs:
 
   web:
     name: repo quality gates
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 25
 
@@ -369,7 +381,7 @@ jobs:
   dependency-review:
     name: dependency review
     runs-on: ubuntu-24.04
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     timeout-minutes: 5
     permissions:
       contents: read

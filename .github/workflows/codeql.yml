@@ -6,10 +6,15 @@ name: "CodeQL"
 # Third-party actions are pinned by full commit SHA — see android.yml.
 
 on:
+  # A candidate runs once, when it is ready: opened ready, or marked ready for
+  # review. A branch push and a draft start nothing. A push to an open pull
+  # request starts nothing either and leaves its new head unchecked: return it
+  # to draft and mark it ready again.
   push:
     branches: ["main"]
   pull_request:
     branches: ["main"]
+    types: [opened, reopened, ready_for_review]
   schedule:
     - cron: "34 22 * * 4"
 
@@ -22,6 +27,7 @@ concurrency:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 

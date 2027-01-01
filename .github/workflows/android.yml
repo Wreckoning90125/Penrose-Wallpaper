@@ -17,13 +17,77 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # A merge whose files a pull request run already passed has nothing new to
+  # check. Any other push to main runs everything.
+  tree:
+    name: tested files
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tested: ${{ steps.tree.outputs.tested }}
+    steps:
+      - name: Checkout tested source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find a pull request run that passed these exact files
+        id: tree
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          tested=false
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            export WORKFLOW_PATH="${GITHUB_WORKFLOW_REF%@*}"
+            WORKFLOW_PATH="${WORKFLOW_PATH#"$GITHUB_REPOSITORY/"}"
+            # No answer means no proof, and everything runs.
+            for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-tree-$tree&per_page=20" \
+                --jq '.artifacts[] | select(.expired | not) | .workflow_run.id' || true); do
+              proof="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq 'select(
+                .event == "pull_request" and .status == "completed" and .conclusion == "success"
+                and .path == env.WORKFLOW_PATH
+                and .head_repository.full_name == env.GITHUB_REPOSITORY) | .html_url' || true)"
+              if [[ "$proof" == https://* ]]; then
+                tested=true
+                echo "These exact files passed in $proof" | tee -a "$GITHUB_STEP_SUMMARY"
+                break
+              fi
+            done
+          fi
+          printf '%s\n' "$tree" > "$RUNNER_TEMP/tested-tree"
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          echo "tested=$tested" >> "$GITHUB_OUTPUT"
+
+      # The receipt names the files; only a run that ends in success counts.
+      - name: Name the files this run checks
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: tested-tree-${{ steps.tree.outputs.tree }}
+          path: ${{ runner.temp }}/tested-tree
+          overwrite: true
+          retention-days: 30
+
   # Verify the committed gradle-wrapper.jar against Gradle's published
   # checksums so a tampered wrapper fails CI immediately. Same pinned
   # gradle/actions commit as the setup-gradle steps below.
   wrapper-validation:
     name: validate gradle wrapper
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: tree
+    if: needs.tree.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
 
@@ -34,6 +98,8 @@ jobs:
       - name: Validate Gradle wrapper jar
         uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
 
+  # Every merge builds: main owns the lint results code scanning shows, the
+  # Gradle cache pull requests read, and the APK of that commit.
   build:
     name: assembleRelease
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
@@ -153,7 +219,8 @@ jobs:
   # function-pointer-cast mismatches in the native renderer.
   sanitized-debug:
     name: assembleDebug (UBSan)
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: tree
+    if: needs.tree.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 
@@ -211,7 +278,8 @@ jobs:
   # same closure argument used to derive the rules in the first place.
   tiling-verify:
     name: verify tilings
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: tree
+    if: needs.tree.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
 
@@ -237,7 +305,8 @@ jobs:
   # the NDK build's glslc step twenty minutes later.
   shader-validate:
     name: validate shaders
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: tree
+    if: needs.tree.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
 
@@ -265,7 +334,8 @@ jobs:
 
   native-static-analysis:
     name: clang-tidy native renderer
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: tree
+    if: needs.tree.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
 
@@ -354,7 +424,8 @@ jobs:
 
   web:
     name: repo quality gates
-    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    needs: tree
+    if: needs.tree.outputs.tested != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
 
